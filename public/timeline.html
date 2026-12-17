@@ -271,10 +271,10 @@
   }
   .gantt-bar {
     border-radius: 5px;
-    padding: 4px 8px;
+    padding: 3px 7px;
     font-size: 20px; font-weight: 500;
     overflow: hidden;
-    line-height: 1.25;
+    line-height: 1.15;
     z-index: 1;
     display: flex; flex-direction: column; justify-content: flex-start;
   }
@@ -287,7 +287,8 @@
     opacity: .65;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     width: 100%;
-    margin-top: 1px;
+    margin-top: 0;
+    line-height: 1.15;
   }
   .gantt-bar.main-A { background: var(--cA-bg, #FFE0D0); color: #8a3a10; }
   .gantt-bar.main-B { background: var(--cB-bg, #D0E4F5); color: #1a4a80; }
@@ -732,7 +733,7 @@ function renderGantt() {
     bar.className = 'gantt-bar ' + t.type;
     bar.style.gridColumn = t.col;
     // 根据是否有细文决定最小高度
-    const minRows = t.desc ? 18 : 14;
+    const minRows = t.desc ? 20 : 14;
     const rowEnd = t.start + Math.max(t.d, minRows);
     bar.style.gridRow = `${t.start + 1} / ${rowEnd}`;
     bar.innerHTML = `<div class="bar-title">${t.n}</div>` + (t.desc ? `<div class="bar-desc">${t.desc}</div>` : '');
