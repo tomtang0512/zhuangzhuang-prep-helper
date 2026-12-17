@@ -284,7 +284,7 @@
     width: 100%;
   }
   .gantt-bar .bar-desc {
-    font-size: 10px; font-weight: 400;
+    font-size: 12px; font-weight: 400;
     opacity: .65;
     white-space: normal;
     overflow: hidden; text-overflow: ellipsis;
@@ -737,7 +737,7 @@ function renderGantt() {
     const bar = document.createElement('div');
     bar.className = 'gantt-bar ' + t.type;
     bar.style.gridColumn = t.col;
-    const rowEnd = t.start + Math.max(t.d, 30);
+    const rowEnd = t.start + Math.max(t.d, 34);
     bar.style.gridRow = `${t.start + 1} / ${rowEnd}`;
     bar.innerHTML = `<div class="bar-title">${t.n}</div>` + (t.desc ? `<div class="bar-desc">${t.desc}</div>` : '');
     grid.appendChild(bar);
