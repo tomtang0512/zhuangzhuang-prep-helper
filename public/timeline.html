@@ -751,6 +751,18 @@ function renderGantt() {
     });
   });
 
+  // ── 三次校正：重新处理 A/B 列内部重叠 ──
+  [ colAOnly, colBOnly ].forEach(col => {
+    col.sort((a, b) => a.start - b.start);
+    for (let i = 1; i < col.length; i++) {
+      const prev = col[i - 1];
+      const prevEnd = prev.start + Math.max(prev.d, prev.desc ? 24 : 18);
+      if (col[i].start < prevEnd + 2) {
+        col[i].start = prevEnd + 2;
+      }
+    }
+  });
+
   GANTT_TIME_LABELS.forEach(tl => {
     const el = document.createElement('div');
     el.className = 'time-label';
