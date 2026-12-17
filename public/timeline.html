@@ -733,7 +733,7 @@ function renderGantt() {
     bar.className = 'gantt-bar ' + t.type;
     bar.style.gridColumn = t.col;
     // 根据是否有细文决定最小高度
-    const minRows = t.desc ? 20 : 14;
+    const minRows = t.desc ? 24 : 18;
     const rowEnd = t.start + Math.max(t.d, minRows);
     bar.style.gridRow = `${t.start + 1} / ${rowEnd}`;
     bar.innerHTML = `<div class="bar-title">${t.n}</div>` + (t.desc ? `<div class="bar-desc">${t.desc}</div>` : '');
