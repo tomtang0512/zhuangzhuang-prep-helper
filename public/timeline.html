@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>门店全天时间轴</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --border: #e8e8e4;
+    --text: #1a1a1a;
+    --text-muted: #999;
+    --accent: #1a1a1a;
+    --done-color: #bbb;
+    --radius: 14px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    --c-A: #FF6B35;
+    --c-B: #4A90D9;
+    --c-W: #52C41A;
+    --c-J: #8B6914;
+
+    /* 色块调色板 */
+    --b1: #FFE8E0;
+    --b2: #FFF3D6;
+    --b3: #E6F4EA;
+    --b4: #E0EEFB;
+    --b5: #F0E6F7;
+    --b6: #FFEDE5;
+    --b7: #E0F5F7;
+    --b8: #FDE8F0;
+    --b9: #F5F0E0;
+    --b10: #E8E8F5;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* ── 角色选择页 ── */
+  #role-page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 24px;
+    gap: 14px;
+  }
+  .role-title { text-align: center; margin-bottom: 16px; }
+  .role-title h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .role-title p { font-size: 14px; color: var(--text-muted); }
+
+  .role-btn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    padding: 20px; border: none; border-radius: var(--radius);
+    cursor: pointer; text-align: left;
+    transition: transform .1s, opacity .1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .role-btn:active { transform: scale(.98); opacity: .9; }
+  .role-btn .role-name { font-size: 18px; font-weight: 600; color: #fff; }
+  .role-btn .role-desc { font-size: 13px; color: rgba(255,255,255,.85); }
+  .role-btn .role-count { font-size: 12px; color: rgba(255,255,255,.7); background: rgba(255,255,255,.2); padding: 2px 10px; border-radius: 20px; }
+  .role-A { background: var(--c-A); }
+  .role-B { background: var(--c-B); }
+  .role-W { background: var(--c-W); }
+  .role-J { background: var(--c-J); }
+
+  /* ── 主页面 ── */
+  #main-page { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  #top-bar {
+    flex-shrink: 0; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .top-date { font-size: 16px; font-weight: 600; }
+  .top-role { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .switch-btn { font-size: 13px; color: var(--accent); background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+  .progress-row { display: flex; align-items: center; gap: 10px; }
+  .progress-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width .3s; }
+  .progress-text { font-size: 12px; color: var(--text-muted); min-width: 40px; text-align: right; }
+
+  /* ── 时间轴 ── */
+  #content-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px 8px 20px; }
+
+  .sec-title {
+    font-size: 15px; font-weight: 700; color: var(--accent);
+    margin: 20px 0 12px 12px;
+    letter-spacing: .02em;
+  }
+  .sec-title:first-child { margin-top: 0; }
+
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before {
+    content: ''; position: absolute;
+    left: 7px; top: 8px; bottom: 8px;
+    width: 2px; background: #ddd; border-radius: 1px;
+  }
+
+  .tl-item { position: relative; margin-bottom: 10px; }
+  .tl-item:last-child { margin-bottom: 0; }
+
+  /* 时间轴圆点 */
+  .tl-dot {
+    position: absolute; left: -24px; top: 16px;
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid #ccc; background: #fff;
+    cursor: pointer; z-index: 1;
+    transition: border-color .15s, background .15s;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tl-dot.checked {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .tl-dot svg { display: none; }
+  .tl-dot.checked svg { display: block; }
+
+  /* 任务色块 */
+  .task-block {
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    transition: opacity .15s;
+    position: relative;
+  }
+  .tl-item.done .task-block { opacity: .45; }
+  .tl-item.done .task-name { text-decoration: line-through; color: var(--done-color); }
+
+  /* 协助：中性灰底 + 左条 + 弱化文字 */
+  .task-block.assist {
+    background: #f2f2f2;
+    border-left: 4px solid #ccc;
+    padding: 12px 14px 12px 10px;
+  }
+  .task-block.assist .task-name { font-size: 14px; font-weight: 400; color: #666; }
+
+  /* 共同承担：渐变底 + 蓝色左条 + 强调文字 */
+  .task-block.shared {
+    background: linear-gradient(135deg, #E8F0FE, #F0E8F8);
+    border-left: 4px solid #7B9EC8;
+    padding: 12px 14px 12px 10px;
+  }
+  .task-block.shared .task-name { font-size: 15px; font-weight: 600; color: #2a5a8a; }
+
+  .task-name { font-size: 15px; line-height: 1.4; font-weight: 500; margin-bottom: 6px; }
+
+  .task-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+  .tag-机动 { background: rgba(245,166,35,.15); color: #c08a1a; }
+  .tag-查漏 { background: rgba(232,104,104,.15); color: #c05050; }
+  .tag-建议 { background: rgba(212,160,23,.15); color: #a08010; border: 1px dashed rgba(212,160,23,.5); }
+  .tag-协助 { background: #ddd; color: #444; font-weight: 600; }
+  .tag-共同 { background: #c8ddf5; color: #2a5a8a; font-weight: 600; }
+  .tag-sop { background: rgba(0,0,0,.06); color: #666; text-decoration: none; cursor: pointer; }
+  .tag-sop:hover { background: rgba(0,0,0,.1); }
+
+  /* 查漏补缺子项 */
+  .sub-list { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(0,0,0,.1); }
+  .sub-list.open { display: block; }
+  .sub-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; }
+  .sub-check {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid rgba(0,0,0,.15); background: rgba(255,255,255,.5);
+    cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .15s, background .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sub-check.checked { background: #999; border-color: #999; }
+  .sub-check svg { display: none; }
+  .sub-check.checked svg { display: block; }
+  .sub-item.done .sub-name { text-decoration: line-through; color: var(--done-color); }
+  .sub-name { flex: 1; }
+
+  .expand-arrow {
+    font-size: 12px; color: var(--text-muted);
+    cursor: pointer; padding: 4px 8px; margin-left: auto;
+    transition: transform .2s; border-radius: 4px;
+  }
+  .expand-arrow.open { transform: rotate(180deg); }
+  .task-header { display: flex; align-items: flex-start; gap: 8px; }
+  .task-header .task-name { flex: 1; }
+
+  /* 底部 */
+  #bottom-bar {
+    flex-shrink: 0; background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px; padding-bottom: calc(10px + var(--safe-bottom));
+  }
+  .clear-btn {
+    width: 100%; padding: 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: none; font-size: 14px;
+    color: var(--text-muted); cursor: pointer;
+  }
+  .clear-btn:active { background: #f5f5f5; }
+
+  /* Tab */
+  #tab-bar {
+    flex-shrink: 0; display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-item {
+    flex: 1; text-align: center; padding: 12px 0;
+    font-size: 15px; font-weight: 500; color: var(--text-muted);
+    cursor: pointer; position: relative; transition: color .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-item.active { color: var(--accent); }
+  .tab-item.active::after {
+    content: ''; position: absolute; bottom: 0; left: 20%; right: 20%;
+    height: 3px; background: var(--accent); border-radius: 3px 3px 0 0;
+  }
+
+  /* 视图切换 */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── 甘特图（全天时间轴） ── */
+  .gantt-wrap {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .gantt-header {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 1fr;
+    border-bottom: 2px solid var(--border);
+    background: #fafafa;
+    position: sticky; top: 0; z-index: 2;
+  }
+  .gantt-header .hcell {
+    padding: 8px 6px; text-align: center;
+    font-weight: 700; font-size: 12px;
+    border-left: 1px solid var(--border);
+  }
+  .gantt-header .hcell:first-child { border-left: none; }
+  .gantt-grid {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 1fr;
+    grid-template-rows: repeat(780, 2px);
+    position: relative;
+  }
+  .time-label {
+    grid-column: 1;
+    font-size: 9px; color: var(--text-muted);
+    padding: 2px 4px;
+    border-top: 1px solid #eee;
+    position: relative;
+  }
+  .gantt-bar {
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 10px; font-weight: 500;
+    overflow: hidden;
+    line-height: 1.25;
+    z-index: 1;
+    min-height: 18px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .gantt-bar .bar-title {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    width: 100%;
+  }
+  .gantt-bar .bar-desc {
+    font-size: 8px; font-weight: 400;
+    opacity: .65;
+    white-space: normal;
+    overflow: hidden; text-overflow: ellipsis;
+    width: 100%;
+    margin-top: 1px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.2;
+  }
+  .gantt-bar.main-A { background: var(--cA-bg, #FFE0D0); color: #8a3a10; }
+  .gantt-bar.main-B { background: var(--cB-bg, #D0E4F5); color: #1a4a80; }
+  .gantt-bar.main-W { background: var(--cW-bg, #D8F0D0); color: #2a6a10; }
+  .gantt-bar.assist { background: #F0F0F0; border: 1px dashed #ccc; color: #666; }
+  .gantt-bar.shared { background: linear-gradient(90deg, #FFE0D0, #D0E4F5); color: #4a3a6a; border: 1px solid rgba(0,0,0,.06); }
+  .gantt-bar.flex-A { background: rgba(255,107,53,.03); border: 1px dashed rgba(255,107,53,.18); color: #c09080; }
+  .gantt-bar.flex-B { background: rgba(74,144,217,.03); border: 1px dashed rgba(74,144,217,.18); color: #8098b0; }
+  .gantt-bar.flex-W { background: rgba(82,196,26,.06); border: 1px dashed rgba(82,196,26,.2); color: #2a6a10; }
+  .gantt-legend {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    padding: 10px 14px;
+    font-size: 11px; color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .gantt-legend .lg-item { display: flex; align-items: center; gap: 5px; }
+  .gantt-legend .lg-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.08); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="main-page">
+    <div id="top-bar">
+      <div class="top-row">
+        <div>
+          <div class="top-date" id="top-date"></div>
+          <div class="top-role">门店全天时间轴 · 估算</div>
+        </div>
+      </div>
+    </div>
+    <div id="content-area">
+      <div id="view-timeline">
+        <div class="gantt-wrap">
+          <div class="gantt-header">
+            <div class="hcell"></div>
+            <div class="hcell" style="color:#FF6B35">早A·热烹线</div>
+            <div class="hcell" style="color:#4A90D9">早B·组装交付线</div>
+            <div class="hcell" style="color:#52C41A">晚班·备次日＋收尾</div>
+          </div>
+          <div class="gantt-grid" id="gantt-grid"></div>
+          <div class="gantt-legend" id="gantt-legend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SOP_URL = 'https://tomtang0512.github.io/zhuangzhuang-prep-helper/';
+
+const ROLES = {
+  A: { name: '早A', fullName: '早A·热烹线', desc: '烤/煎/焯/复热，热烹为主', cls: 'role-A', color: '#FF6B35' },
+  B: { name: '早B', fullName: '早B·组装交付线', desc: '组装/装肉/包装/洗碗', cls: 'role-B', color: '#4A90D9' },
+  W: { name: '晚班', fullName: '晚班·备次日＋收尾', desc: '下午备料+收尾', cls: 'role-W', color: '#52C41A' },
+  J: { name: '通班', fullName: '通班（周末）', desc: '当班人全责', cls: 'role-J', color: '#8B6914' },
+};
+
+const SEC_ORDER = ['机动', '早班', '下午', '晚班衔接', '晚班收尾', '周六', '周日'];
+
+const BLOCK_COLORS = [
+  'var(--b1)','var(--b2)','var(--b3)','var(--b4)',
+  'var(--b5)','var(--b6)','var(--b7)','var(--b8)',
+  'var(--b9)','var(--b10)'
+];
+
+const TASKS = [
+  {seq:1,  sec:'机动', n:'卷饼制作', o:'J', ty:'机动', sop:1},
+  {seq:1,  sec:'机动', n:'补充小料', o:'J', ty:'机动'},
+  {seq:1,  sec:'机动', n:'刨肉', o:'J', ty:'机动'},
+  {seq:2,  sec:'机动', n:'临时单：烹饪', o:'A', ty:'机动'},
+  {seq:2,  sec:'机动', n:'临时单：组装', o:'B', ty:'机动'},
+
+  {seq:3,  sec:'早班', n:'收菜：对单子，品质过关才放冰箱', o:'A'},
+  {seq:4,  sec:'早班', n:'写袋子+找标签', o:'B'},
+  {seq:5,  sec:'早班', n:'烤时蔬', o:'B', a:'A', sop:1},
+  {seq:6,  sec:'早班', n:'洗水浴机', o:'B'},
+  {seq:7,  sec:'早班', n:'煎芦笋', o:'A', sop:1},
+  {seq:8,  sec:'早班', n:'焯西兰花', o:'A', sop:1},
+  {seq:9,  sec:'早班', n:'复热米饭和南瓜红薯', o:'B', sop:1},
+  {seq:9,  sec:'早班', n:'剥鸡蛋、切柠檬', o:'B', sop:1},
+  {seq:10, sec:'早班', n:'打包组装：蔬菜基底+主食基底', o:'B', sop:1},
+  {seq:12, sec:'早班', n:'煎肉', o:'A', sop:1},
+  {seq:13, sec:'早班', n:'鲜蔬锅（若有）', o:'A', ty:'机动', sop:1},
+  {seq:14, sec:'早班', n:'装肉', o:'B', a:'A'},
+  {seq:15, sec:'早班', n:'包装', o:'B', a:'A'},
+  {seq:16, sec:'早班', n:'叫跑腿', o:'A'},
+  {seq:17, sec:'早班', n:'洗碗、洗设备', o:'A', a:'B', shared:true},
+
+  {seq:18, sec:'下午', n:'洗菜（为次日备料）', o:'A', a:'B', sop:1},
+  {seq:19, sec:'下午', n:'切菜+腌制（为次日备料）', o:'A', a:'B', sop:1},
+  {seq:20, sec:'下午', n:'写袋子+找标签', o:'B'},
+  {seq:21, sec:'下午', n:'查漏补缺（热烹）', o:'A', ty:'查漏补缺', sub:['烤时蔬','煎芦笋','焯西兰花','煎肉']},
+  {seq:21, sec:'下午', n:'查漏补缺（组装）', o:'B', ty:'查漏补缺', sub:['剥鸡蛋切柠檬','打包组装','装肉']},
+  {seq:21, sec:'下午', n:'复热主食', o:'B'},
+  {seq:21, sec:'下午', n:'打包组装', o:'B'},
+  {seq:21, sec:'下午', n:'装肉', o:'B', a:'A'},
+  {seq:22, sec:'下午', n:'包装', o:'B', a:'A'},
+  {seq:23, sec:'下午', n:'叫跑腿', o:'A'},
+  {seq:24, sec:'下午', n:'备菜Easy碗', o:'A', a:'B', shared:true, sop:1},
+  {seq:25, sec:'下午', n:'装Easy碗', o:'B', a:'A', sop:1},
+  {seq:26, sec:'下午', n:'备鲜蔬锅', o:'A', a:'B', shared:true, sop:1},
+  {seq:27, sec:'下午', n:'装鲜蔬锅蔬菜', o:'B', a:'A', sop:1},
+
+  {seq:27.5, sec:'晚班衔接', n:'接手出餐线', o:'W', sg:1},
+  {seq:27.5, sec:'晚班衔接', n:'查漏热烹移交', o:'W', sg:1},
+  {seq:27.5, sec:'晚班衔接', n:'提前烤南瓜/煮饭', o:'W', sg:1},
+
+  {seq:28, sec:'晚班收尾', n:'订货：检查所剩食材、看如何订菜', o:'W'},
+  {seq:28, sec:'晚班收尾', n:'烤贝贝南瓜+蒸红薯', o:'W'},
+  {seq:29, sec:'晚班收尾', n:'煮米饭', o:'W', sop:1},
+  {seq:30, sec:'晚班收尾', n:'报损拍照', o:'W', sop:1},
+  {seq:31, sec:'晚班收尾', n:'洗所有的碗和厨具', o:'W'},
+  {seq:32, sec:'晚班收尾', n:'水浴机先泡好', o:'W'},
+  {seq:33, sec:'晚班收尾', n:'拖地、清洁台面、清倒垃圾', o:'W'},
+  {seq:34, sec:'晚班收尾', n:'关店检查签字', o:'W'},
+
+  {seq:35, sec:'周六', n:'剪鸡腿、鸡胸', o:'J', sop:1},
+  {seq:36, sec:'周六', n:'准备食材：鱿鱼', o:'J', ty:'机动', sop:1},
+  {seq:37, sec:'周六', n:'卤牛腱子、卤手枪腿', o:'J', ty:'机动', sop:1},
+  {seq:38, sec:'周六', n:'洗水浴机、擦冰箱', o:'J'},
+
+  {seq:39, sec:'周日', n:'剪鸡腿、鸡胸', o:'J', sop:1},
+  {seq:40, sec:'周日', n:'煮米饭', o:'J', sop:1},
+  {seq:40, sec:'周日', n:'盘库（每周）', o:'J'},
+];
+
+// ── 存储 ──
+function todayKey() {
+  const d = new Date();
+  return 'zz-cl-' + d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(todayKey())) || {role:null, checked:{}, subChecked:{}}; }
+  catch { return {role:null, checked:{}, subChecked:{}}; }
+}
+function saveState() { localStorage.setItem(todayKey(), JSON.stringify(state)); }
+let state = loadState();
+if (!state.subChecked) state.subChecked = {};
+
+// ── 角色选择页 ──
+function renderRolePage() {
+  const container = document.getElementById('role-btns');
+  container.innerHTML = '';
+  for (const [key, role] of Object.entries(ROLES)) {
+    const count = TASKS.filter(t => (t.o === key || t.a === key) && t.ty !== '机动' && t.ty !== '查漏补缺').length;
+    const btn = document.createElement('button');
+    btn.className = 'role-btn ' + role.cls;
+    btn.innerHTML = `<span class="role-name">${role.fullName}</span><span class="role-desc">${role.desc}</span><span class="role-count">${count} 项必做</span>`;
+    btn.onclick = () => selectRole(key);
+    container.appendChild(btn);
+  }
+}
+
+function selectRole(role) {
+  state.role = role;
+  saveState();
+  renderMainPage();
+}
+
+function switchRole() {
+  state.role = null;
+  saveState();
+  document.getElementById('main-page').style.display = 'none';
+  document.getElementById('role-page').style.display = 'flex';
+  renderRolePage();
+}
+
+// ── 渲染主页面 ──
+function renderMainPage() {
+  if (!state.role) return;
+  document.getElementById('role-page').style.display = 'none';
+  document.getElementById('main-page').style.display = 'flex';
+
+  const d = new Date();
+  const weekDays = ['日','一','二','三','四','五','六'];
+  document.getElementById('top-date').textContent = `${d.getMonth()+1}月${d.getDate()}日 周${weekDays[d.getDay()]}`;
+  document.getElementById('top-role').textContent = ROLES[state.role].fullName;
+
+  renderTimeline();
+  renderGantt();
+  updateProgress();
+}
+
+// ── 时间轴 ──
+function renderTimeline() {
+  const role = state.role;
+  const area = document.getElementById('view-mine');
+  area.innerHTML = '';
+
+  const myTasks = TASKS.map((t, i) => ({t, i}))
+    .filter(({t}) => t.o === role || t.a === role);
+
+  // 按 seq 排序
+  myTasks.sort((a, b) => a.t.seq - b.t.seq);
+
+  // 按时段分组
+  let lastSec = null;
+  let timeline = null;
+  let colorIdx = 0;
+  let lastSeq = null;
+
+  for (const {t, i} of myTasks) {
+    // 新时段
+    if (t.sec !== lastSec) {
+      lastSec = t.sec;
+      const title = document.createElement('div');
+      title.className = 'sec-title';
+      title.textContent = t.sec;
+      area.appendChild(title);
+
+      timeline = document.createElement('div');
+      timeline.className = 'timeline';
+      area.appendChild(timeline);
+      colorIdx = -1;
+      lastSeq = null;
+    }
+
+    // 同 seq 用同色
+    if (t.seq !== lastSeq) {
+      lastSeq = t.seq;
+      colorIdx++;
+    }
+    const color = BLOCK_COLORS[colorIdx % BLOCK_COLORS.length];
+
+    const item = document.createElement('div');
+    item.className = 'tl-item';
+    if (state.checked && state.checked[i]) item.classList.add('done');
+
+    // 圆点
+    const dot = document.createElement('div');
+    dot.className = 'tl-dot' + (state.checked && state.checked[i] ? ' checked' : '');
+    dot.innerHTML = `<svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3L9 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    dot.onclick = () => toggleCheck(i, item, dot);
+    item.appendChild(dot);
+
+    // 色块
+    const block = document.createElement('div');
+    block.className = 'task-block';
+
+    const isMain = t.shared ? (t.o === role || t.a === role) : (t.o === role);
+    if (t.shared) {
+      block.classList.add('shared');
+    } else if (!isMain) {
+      block.classList.add('assist');
+    } else {
+      block.style.background = color;
+    }
+
+    // 先创建子项容器（供箭头引用）
+    let subList = null;
+    if (t.sub) {
+      subList = document.createElement('div');
+      subList.className = 'sub-list';
+      t.sub.forEach((sub, si) => {
+        const subKey = i + '-' + si;
+        const subChecked = state.subChecked[subKey];
+        const subItem = document.createElement('div');
+        subItem.className = 'sub-item' + (subChecked ? ' done' : '');
+        const subCheck = document.createElement('button');
+        subCheck.className = 'sub-check' + (subChecked ? ' checked' : '');
+        subCheck.innerHTML = `<svg width="8" height="6" viewBox="0 0 8 6" fill="none"><path d="M1 3l2 2L7 1" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        subCheck.onclick = () => {
+          state.subChecked[subKey] = !state.subChecked[subKey];
+          saveState();
+          subItem.classList.toggle('done', state.subChecked[subKey]);
+          subCheck.classList.toggle('checked', state.subChecked[subKey]);
+        };
+        const subName = document.createElement('span');
+        subName.className = 'sub-name';
+        subName.textContent = sub;
+        subItem.appendChild(subCheck);
+        subItem.appendChild(subName);
+        subList.appendChild(subItem);
+      });
+    }
+
+    // 任务头（名称 + 展开箭头）
+    const header = document.createElement('div');
+    header.className = 'task-header';
+
+    const name = document.createElement('div');
+    name.className = 'task-name';
+    name.textContent = t.n;
+    header.appendChild(name);
+
+    // 查漏补缺展开
+    if (t.sub && subList) {
+      const arrow = document.createElement('span');
+      arrow.className = 'expand-arrow';
+      arrow.textContent = '▼';
+      arrow.onclick = (e) => {
+        e.stopPropagation();
+        arrow.classList.toggle('open');
+        subList.classList.toggle('open');
+      };
+      header.appendChild(arrow);
+    }
+
+    block.appendChild(header);
+
+    // 标签
+    const tags = document.createElement('div');
+    tags.className = 'task-tags';
+    if (t.shared) tags.appendChild(makeTag('tag-共同', '共同承担'));
+    if (t.a === role && t.o !== role && !t.shared) tags.appendChild(makeTag('tag-协助', '协助'));
+    if (t.ty === '机动') tags.appendChild(makeTag('tag-机动', '机动'));
+    if (t.ty === '查漏补缺') tags.appendChild(makeTag('tag-查漏', '查漏补缺'));
+    if (t.sg) tags.appendChild(makeTag('tag-建议', '建议·待确认'));
+    if (t.sop) {
+      const tag = document.createElement('a');
+      tag.className = 'tag tag-sop';
+      tag.textContent = 'SOP↗';
+      tag.href = SOP_URL;
+      tag.target = '_blank';
+      tags.appendChild(tag);
+    }
+    if (tags.children.length > 0) block.appendChild(tags);
+
+    // 子项挂载
+    if (subList) block.appendChild(subList);
+
+    item.appendChild(block);
+    timeline.appendChild(item);
+  }
+}
+
+function makeTag(cls, text) {
+  const tag = document.createElement('span');
+  tag.className = 'tag ' + cls;
+  tag.textContent = text;
+  return tag;
+}
+
+// ── 勾选 ──
+function toggleCheck(idx, item, dot) {
+  if (!state.checked) state.checked = {};
+  state.checked[idx] = !state.checked[idx];
+  saveState();
+  item.classList.toggle('done', state.checked[idx]);
+  dot.classList.toggle('checked', state.checked[idx]);
+  updateProgress();
+}
+
+// ── 进度条 ──
+function updateProgress() {
+  const role = state.role;
+  if (!role) return;
+  const myTasks = TASKS.map((t, i) => ({t, i}))
+    .filter(({t}) => t.o === role || t.a === role);
+  const required = myTasks.filter(({t}) => t.ty !== '机动' && t.ty !== '查漏补缺');
+  const done = required.filter(({i}) => state.checked && state.checked[i]).length;
+  const total = required.length;
+  document.getElementById('progress-fill').style.width = (total > 0 ? (done/total*100) : 0) + '%';
+  document.getElementById('progress-fill').style.background = ROLES[role].color;
+  document.getElementById('progress-text').textContent = `${done}/${total}`;
+}
+
+// ── 清空 ──
+function clearToday() {
+  if (!confirm('确定清空今天所有勾选吗？')) return;
+  state.checked = {};
+  state.subChecked = {};
+  saveState();
+  renderMainPage();
+}
+
+// ── 全天时间轴（甘特图）数据 ──
+const GANTT_TASKS = [
+  // 早班
+  {n:'收菜', start:0, d:10, col:2, type:'main-A', desc:'对照收货单检查是否到齐；品质过关才放冰箱，不合格分类放好待报损或退换货'},
+  {n:'写袋子+找标签', start:10, d:20, col:3, type:'main-B', desc:'将域外的单子一一写好对应的保温袋，找到封口标签'},
+  {n:'烤时蔬', start:10, d:35, col:3, type:'main-B', desc:'蔬菜基底的蔬菜；净菜在前一天下午须备好'},
+  {n:'煎芦笋', start:15, d:15, col:2, type:'main-A', desc:''},
+  {n:'洗水浴机', start:48, d:10, col:3, type:'main-B', desc:'清洗前一天泡好水的水浴机，开机预热'},
+  {n:'焯西兰花', start:33, d:15, col:2, type:'main-A', desc:''},
+  {n:'复热主食', start:63, d:30, col:3, type:'main-B', desc:'杂粮米饭、藜麦米饭&南瓜红薯'},
+  {n:'煎肉', start:51, d:55, col:2, type:'main-A', desc:''},
+  {n:'剥鸡蛋、切柠檬', start:96, d:10, col:3, type:'main-B', desc:'剥鸡蛋并切半；清洗柠檬并切成角'},
+  {n:'打包组装', start:111, d:30, col:3, type:'main-B', desc:'组装蔬菜基底+主食基底'},
+  {n:'叫跑腿', start:109, d:10, col:2, type:'main-A', desc:'已排好线路的餐交给兼职师傅；其余叫跑腿。群内同步物流状态'},
+  {n:'装肉', start:144, d:15, col:3, type:'main-B', desc:'把烹饪好的肉、鸡蛋及配料、酱料放在基底之上'},
+  {n:'包装', start:162, d:15, col:3, type:'main-B', desc:'对应域外订单一一打包，装袋，封口'},
+  {n:'洗碗、洗设备', start:180, d:25, col:'2 / 4', type:'shared', desc:''},
+  // 下午
+  {n:'洗菜', start:240, d:30, col:2, type:'main-A', desc:'清洗所有蔬菜（含蔬菜基底及贝贝南瓜&红薯），为次日做准备'},
+  {n:'切菜+腌制', start:273, d:35, col:2, type:'main-A', desc:'将以上所有蔬菜按规范切配+腌制为待烹饪的净菜状态'},
+  {n:'写袋子+找标签', start:311, d:25, col:3, type:'main-B', desc:'将域外的单子一一写好对应的保温袋，找到封口标签'},
+  {n:'煎芦笋·查漏', start:339, d:6, col:2, type:'flex-A', desc:''},
+  {n:'焯西兰花·查漏', start:358, d:6, col:2, type:'flex-A', desc:''},
+  {n:'煎肉·查漏', start:377, d:12, col:2, type:'flex-A', desc:''},
+  {n:'烤时蔬·查漏', start:339, d:8, col:3, type:'flex-B', desc:'特指蔬菜基底的蔬菜'},
+  {n:'剥鸡蛋·查漏', start:358, d:6, col:3, type:'flex-B', desc:'剥鸡蛋并切半；清洗柠檬并切成角'},
+  {n:'打包组装·查漏', start:377, d:8, col:3, type:'flex-B', desc:'组装蔬菜基底+主食基底'},
+  {n:'装肉·查漏', start:396, d:6, col:3, type:'flex-B', desc:'把烹饪好的肉放在蔬菜基底+主食基底之上'},
+  {n:'复热主食', start:415, d:15, col:3, type:'main-B', desc:'杂粮米饭、藜麦米饭&南瓜红薯'},
+  {n:'打包组装', start:434, d:20, col:3, type:'main-B', desc:'组装蔬菜基底+主食基底'},
+  {n:'装肉', start:457, d:15, col:3, type:'main-B', desc:'把烹饪好的肉放在蔬菜基底+主食基底之上'},
+  {n:'包装', start:476, d:15, col:3, type:'main-B', desc:'对应域外订单一一打包，装袋，封口'},
+  {n:'叫跑腿', start:495, d:5, col:2, type:'main-A', desc:'已排好线路的餐交给兼职师傅；其余叫跑腿'},
+  {n:'备菜Easy碗', start:514, d:15, col:'2 / 4', type:'shared', desc:'对Easy碗所需的沙拉菜基底进行清洗、切配，为次日做准备'},
+  {n:'装Easy碗', start:533, d:40, col:3, type:'main-B', desc:'对Easy碗所需的沙拉菜基底进行组装，并冷藏入柜'},
+  {n:'备鲜蔬锅', start:576, d:15, col:'2 / 4', type:'shared', desc:'对鲜蔬锅的蔬菜基底进行清洗、切配，为次日做准备'},
+  {n:'装鲜蔬锅', start:595, d:15, col:3, type:'main-B', desc:'对鲜蔬锅的蔬菜基底进行组装、备料，并冷藏入柜'},
+  // 晚班
+  {n:'接手出餐线', start:420, d:30, col:4, type:'flex-W', desc:''},
+  {n:'查漏热烹移交', start:453, d:15, col:4, type:'flex-W', desc:''},
+  {n:'提前烤南瓜/煮饭', start:471, d:30, col:4, type:'flex-W', desc:''},
+  {n:'订货', start:540, d:30, col:4, type:'main-W', desc:'检查所剩毛菜及肉类食材数量并订货'},
+  {n:'烤贝贝南瓜+蒸红薯', start:573, d:30, col:4, type:'main-W', desc:'烤贝贝南瓜+蒸红薯，分装冷藏，为第二天的使用做准备'},
+  {n:'煮米饭', start:606, d:60, col:4, type:'main-W', desc:'煮米饭，然后分装并冷藏，为第二天的使用做准备'},
+  {n:'报损拍照', start:669, d:20, col:4, type:'main-W', desc:'对当日所剩的熟食和损坏的食材基于效期管理原则进行报损，拍照登记'},
+  {n:'洗所有的碗和厨具', start:692, d:40, col:4, type:'main-W', desc:''},
+  {n:'水浴机先泡好', start:735, d:5, col:4, type:'main-W', desc:'水浴机浸泡好，为第二天一早的清洗做准备'},
+  {n:'拖地、清洁台面', start:750, d:20, col:4, type:'main-W', desc:'清洁台面，拖地,清倒垃圾'},
+  {n:'关店检查签字', start:773, d:10, col:4, type:'main-W', desc:'离店前重点检查：加热垫、水浴机、电磁炉、空调均在关闭状态，签字确认'},
+];
+
+const GANTT_TIME_LABELS = [
+  {min:0, label:'08:00'}, {min:120, label:'10:00'}, {min:240, label:'12:00'},
+  {min:360, label:'14:00'}, {min:420, label:'15:00'}, {min:540, label:'17:00'},
+  {min:660, label:'19:00'}, {min:720, label:'20:00'},
+];
+
+function renderGantt() {
+  const grid = document.getElementById('gantt-grid');
+  const legend = document.getElementById('gantt-legend');
+  if (!grid || !legend) return;
+  grid.innerHTML = '';
+
+  GANTT_TIME_LABELS.forEach(tl => {
+    const el = document.createElement('div');
+    el.className = 'time-label';
+    el.style.gridColumn = '1';
+    el.style.gridRow = `${tl.min + 1}`;
+    el.textContent = tl.label;
+    grid.appendChild(el);
+  });
+
+  GANTT_TASKS.forEach(t => {
+    const bar = document.createElement('div');
+    bar.className = 'gantt-bar ' + t.type;
+    bar.style.gridColumn = t.col;
+    const rowEnd = t.start + Math.max(t.d, 16);
+    bar.style.gridRow = `${t.start + 1} / ${rowEnd}`;
+    bar.innerHTML = `<div class="bar-title">${t.n}</div>` + (t.desc ? `<div class="bar-desc">${t.desc}</div>` : '');
+    grid.appendChild(bar);
+  });
+
+  legend.innerHTML = `
+    <div class="lg-item"><div class="lg-swatch" style="background:#FFE0D0"></div>早A 主责</div>
+    <div class="lg-item"><div class="lg-swatch" style="background:#D0E4F5"></div>早B 主责</div>
+    <div class="lg-item"><div class="lg-swatch" style="background:#D8F0D0"></div>晚班 主责</div>
+    <div class="lg-item"><div class="lg-swatch" style="background:linear-gradient(90deg,#FFE0D0,#D0E4F5)"></div>共同承担（横跨AB）</div>
+    <div class="lg-item"><div class="lg-swatch" style="background:rgba(0,0,0,.02);border:1px dashed rgba(0,0,0,.2)"></div>查漏补缺（非必选）</div>
+  `;
+}
+
+// ── Tab 切换 ──
+function switchTab(tab) {
+  document.querySelectorAll('.tab-item').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  document.getElementById('view-mine').classList.toggle('active', tab === 'mine');
+  document.getElementById('view-timeline').classList.toggle('active', tab === 'timeline');
+  document.getElementById('bottom-bar').style.display = tab === 'mine' ? 'block' : 'none';
+}
+
+// ── 初始化 ──
+const d = new Date();
+const weekDays = ['日','一','二','三','四','五','六'];
+document.getElementById('top-date').textContent = `${d.getMonth()+1}月${d.getDate()}日 周${weekDays[d.getDay()]}`;
+renderGantt();
+</script>
+</body>
+</html>
