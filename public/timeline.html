@@ -719,9 +719,10 @@ function renderGantt() {
   if (!grid || !legend) return;
   grid.innerHTML = '';
 
-  // ── 防重叠：按列排序，自动顺延 start ──
+  // ── 防重叠：用副本，不修改原始数据 ──
+  const tasks = GANTT_TASKS.map(t => ({ ...t }));
   const colMap = { '2': [], '3': [], '4': [], '2 / 4': [] };
-  GANTT_TASKS.forEach(t => { if (colMap[t.col]) colMap[t.col].push(t); });
+  tasks.forEach(t => { if (colMap[t.col]) colMap[t.col].push(t); });
   Object.values(colMap).forEach(col => {
     col.sort((a, b) => a.start - b.start);
     for (let i = 1; i < col.length; i++) {
@@ -742,7 +743,7 @@ function renderGantt() {
     grid.appendChild(el);
   });
 
-  GANTT_TASKS.forEach(t => {
+  tasks.forEach(t => {
     const bar = document.createElement('div');
     bar.className = 'gantt-bar ' + t.type;
     bar.style.gridColumn = t.col;
