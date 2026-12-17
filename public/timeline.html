@@ -735,6 +735,22 @@ function renderGantt() {
     }
   });
 
+  // ── 二次校正：共享任务位置定后，推开重叠的 A/B 列任务 ──
+  const shared = tasks.filter(t => t.col === '2 / 4');
+  const colAOnly = tasks.filter(t => t.col === 2);
+  const colBOnly = tasks.filter(t => t.col === 3);
+  [ colAOnly, colBOnly ].forEach(col => {
+    col.forEach(t => {
+      shared.forEach(s => {
+        const sEnd = s.start + Math.max(s.d, s.desc ? 24 : 18);
+        const tEnd = t.start + Math.max(t.d, t.desc ? 24 : 18);
+        if (t.start < sEnd + 2 && tEnd > s.start + 2) {
+          t.start = sEnd + 2;
+        }
+      });
+    });
+  });
+
   GANTT_TIME_LABELS.forEach(tl => {
     const el = document.createElement('div');
     el.className = 'time-label';
