@@ -719,11 +719,12 @@ function renderGantt() {
   if (!grid || !legend) return;
   grid.innerHTML = '';
 
-  // ── 防重叠：用副本，不修改原始数据 ──
+  // ── 防重叠：共享任务同时计入 A 列和 B 列 ──
   const tasks = GANTT_TASKS.map(t => ({ ...t }));
-  const colMap = { '2': [], '3': [], '4': [], '2 / 4': [] };
-  tasks.forEach(t => { if (colMap[t.col]) colMap[t.col].push(t); });
-  Object.values(colMap).forEach(col => {
+  const colA = tasks.filter(t => t.col === 2 || t.col === '2 / 4');
+  const colB = tasks.filter(t => t.col === 3 || t.col === '2 / 4');
+  const colW = tasks.filter(t => t.col === 4);
+  [ colA, colB, colW ].forEach(col => {
     col.sort((a, b) => a.start - b.start);
     for (let i = 1; i < col.length; i++) {
       const prev = col[i - 1];
