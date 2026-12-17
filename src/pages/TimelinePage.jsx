@@ -2,7 +2,7 @@ const TimelinePage = () => {
   return (
     <div className="w-full px-2 py-2">
       <iframe
-        src="./timeline.html"
+        src="./timeline.html?v=2"
         title="门店全天时间轴"
         style={{
           width: '100%',
