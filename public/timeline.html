@@ -272,7 +272,7 @@
   .gantt-bar {
     border-radius: 5px;
     padding: 4px 8px;
-    font-size: 14px; font-weight: 500;
+    font-size: 20px; font-weight: 500;
     overflow: hidden;
     line-height: 1.3;
     z-index: 1;
@@ -737,7 +737,7 @@ function renderGantt() {
     const bar = document.createElement('div');
     bar.className = 'gantt-bar ' + t.type;
     bar.style.gridColumn = t.col;
-    const rowEnd = t.start + Math.max(t.d, 22);
+    const rowEnd = t.start + Math.max(t.d, 30);
     bar.style.gridRow = `${t.start + 1} / ${rowEnd}`;
     bar.innerHTML = `<div class="bar-title">${t.n}</div>` + (t.desc ? `<div class="bar-desc">${t.desc}</div>` : '');
     grid.appendChild(bar);
