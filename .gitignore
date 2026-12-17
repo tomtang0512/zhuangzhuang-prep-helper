@@ -8,3 +8,6 @@ dist-single
 .env.*
 proxy/.env
 .DS_Store
+
+# Local Netlify folder
+.netlify

@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { BookOpen, Leaf, ShieldAlert } from "lucide-react";
+import { BookOpen, Leaf, ShieldAlert, Clock } from "lucide-react";
 import Index from "./pages/Index.jsx";
 import ExceptionPage from "./pages/ExceptionPage.jsx";
 import SopPage from "./pages/SopPage.jsx";
+import TimelinePage from "./pages/TimelinePage.jsx";
 
 const TABS = [
+  { id: "timeline", label: "全天时间轴", icon: Clock },
   { id: "prep", label: "餐品备料", icon: Leaf },
   { id: "exception", label: "异常处理", icon: ShieldAlert },
   { id: "sop", label: "SOP百科", icon: BookOpen },
 ];
 
 const App = () => {
-  const [tab, setTab] = useState("prep");
+  const [tab, setTab] = useState("timeline");
   return (
     <main className="min-h-screen bg-[#f5f7f4] text-slate-800">
       <header className="border-b border-emerald-900/10 bg-white">
@@ -47,7 +49,7 @@ const App = () => {
           </nav>
         </div>
       </header>
-      {tab === "prep" ? <Index /> : tab === "exception" ? <ExceptionPage /> : <SopPage />}
+      {tab === "timeline" ? <TimelinePage /> : tab === "prep" ? <Index /> : tab === "exception" ? <ExceptionPage /> : <SopPage />}
     </main>
   );
 };
