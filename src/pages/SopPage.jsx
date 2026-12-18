@@ -1308,7 +1308,7 @@ if (view.type === "wiki") return <WikiView onBack={() => setView({ type: "home" 
           )
         ) : (
           <>
-            {latestIssue ? (
+            {false && latestIssue ? (
               <button
                 onClick={openBulletin}
                 className="w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 p-4 text-left active:from-slate-700"
