@@ -414,10 +414,16 @@ return { line, score };
 
 function rankDishes(question) {
 const grams = ngrams(question);
+const q = question.toLowerCase();
+// 碗型关键词精确匹配
+const hasPro = q.includes("pro") || q.includes("蛋白");
+const hasEasy = q.includes("easy") || q.includes("纤体");
 return wikiDishes
 .map((dish) => {
 let score = 0;
 const name = dish.sku.toLowerCase();
+if (hasPro && (name.includes("pro") || name.includes("蛋白pro"))) score += 25;
+if (hasEasy && (name.includes("easy") || name.includes("纤体easy"))) score += 25;
 grams.forEach((gram) => {
 if (name.includes(gram)) score += 3;
 });
@@ -470,7 +476,7 @@ const qtyMatch = question.match(/(\d+)\s*(?:个|份|碗|盒|只|人份)/);
 const qty = qtyMatch ? parseInt(qtyMatch[1], 10) : null;
 const items = rankItems(question).slice(0, 2);
 const lines = rankRedlines(question).slice(0, 2);
-const dishes = rankDishes(question).slice(0, 2);
+  const dishes = rankDishes(question).slice(0, 4);
 const parts = [];
 
 // 页面先把总量算好，避免 AI 漏乘：把含克重/±的片段按 N 份放大
